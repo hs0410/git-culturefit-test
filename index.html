@@ -1,0 +1,407 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>지아이티 컬쳐핏 진단</title>
+<link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@600;700;900&family=Noto+Sans+KR:wght@400;500;600;700;900&display=swap" rel="stylesheet"/>
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0;}
+body{min-height:100vh;background:#001030;font-family:'Noto Sans KR',sans-serif;color:#E8F4FF;overflow-x:hidden;}
+body::before{content:'';position:fixed;inset:0;
+  background-image:linear-gradient(rgba(0,160,255,.06) 1px,transparent 1px),linear-gradient(90deg,rgba(0,160,255,.06) 1px,transparent 1px);
+  background-size:44px 44px;pointer-events:none;z-index:0;}
+body::after{content:'';position:fixed;width:900px;height:900px;top:50%;left:50%;
+  transform:translate(-50%,-50%);
+  background:radial-gradient(circle,rgba(0,60,160,.4) 0%,transparent 68%);
+  pointer-events:none;z-index:0;}
+.scanline{position:fixed;left:0;right:0;height:2px;
+  background:linear-gradient(90deg,transparent,rgba(0,220,255,.7) 50%,transparent);
+  animation:scanH 7s linear infinite;z-index:200;pointer-events:none;}
+@keyframes scanH{0%{top:-2px;}100%{top:100vh;}}
+.road{position:fixed;bottom:0;left:0;right:0;height:5px;
+  background:repeating-linear-gradient(90deg,transparent 0,transparent 22px,rgba(0,160,255,.15) 22px,rgba(0,160,255,.15) 44px);
+  z-index:1;pointer-events:none;}
+.pts{position:fixed;inset:0;z-index:0;pointer-events:none;}
+.pt{position:absolute;border-radius:50%;background:rgba(0,180,255,.3);animation:ptF var(--d) var(--dl) infinite ease-in-out;}
+@keyframes ptF{0%,100%{transform:translateY(0) scale(1);opacity:.25;}50%{transform:translateY(-18px) scale(1.3);opacity:.65;}}
+.screen{position:relative;z-index:1;min-height:100vh;display:none;flex-direction:column;align-items:center;justify-content:center;padding:36px 20px;}
+.screen.active{display:flex;}
+@keyframes fadeUp{from{opacity:0;transform:translateY(26px);}to{opacity:1;transform:translateY(0);}}
+@keyframes resultIn{from{opacity:0;transform:scale(.93) translateY(18px);}to{opacity:1;transform:scale(1) translateY(0);}}
+@keyframes blink{0%,100%{opacity:1;}50%{opacity:.25;}}
+@keyframes beamDown{0%{top:0;opacity:1;}85%{top:calc(100% - 3px);opacity:1;}100%{top:calc(100% - 3px);opacity:0;}}
+@keyframes scanRing{0%{transform:scale(.55);opacity:.7;}100%{transform:scale(1.5);opacity:0;}}
+
+#intro{animation:fadeUp .8s ease;text-align:center;gap:0;}
+.car-wrap{position:relative;width:290px;height:168px;margin:0 auto 32px;}
+.car-svg{width:100%;height:100%;filter:drop-shadow(0 0 14px rgba(0,191,255,.55));}
+.beam{position:absolute;left:0;right:0;top:0;height:3px;
+  background:linear-gradient(90deg,transparent,rgba(0,229,255,.95),transparent);
+  box-shadow:0 0 14px rgba(0,229,255,.8),0 5px 22px rgba(0,191,255,.4);
+  animation:beamDown 2.8s ease-in-out infinite;}
+.ring{position:absolute;top:50%;left:50%;width:110px;height:110px;margin:-55px 0 0 -55px;
+  border:1.5px solid rgba(0,191,255,.55);border-radius:50%;animation:scanRing 2.2s ease-out infinite;}
+.ring2{animation-delay:.9s;}
+.brk{position:absolute;width:16px;height:16px;border-color:rgba(0,220,255,.9);border-style:solid;}
+.brk.tl{top:0;left:0;border-width:2px 0 0 2px;}
+.brk.tr{top:0;right:0;border-width:2px 2px 0 0;}
+.brk.bl{bottom:0;left:0;border-width:0 0 2px 2px;}
+.brk.br{bottom:0;right:0;border-width:0 2px 2px 0;}
+.ddot{position:absolute;width:5px;height:5px;border-radius:50%;background:rgba(0,229,255,.9);animation:blink 1.3s infinite;}
+.ddot.d1{top:28px;left:18px;}
+.ddot.d2{top:70px;right:12px;animation-delay:.45s;}
+.ddot.d3{bottom:28px;left:42px;animation-delay:.9s;}
+.scan-st{position:absolute;bottom:-24px;left:0;right:0;color:rgba(0,220,255,.8);
+  font-size:9px;letter-spacing:3px;font-family:'Orbitron',sans-serif;animation:blink 1.6s infinite;text-align:center;}
+.logo-row{display:flex;align-items:center;justify-content:center;gap:12px;margin-bottom:8px;}
+.logo-img{height:44px;filter:brightness(0) invert(1);}
+.logo-kor{color:#fff;font-size:22px;font-weight:700;letter-spacing:2px;}
+.brand-sub{color:rgba(150,200,255,.7);font-size:10px;letter-spacing:3px;margin-bottom:4px;}
+.div-line{width:60px;height:2px;background:linear-gradient(90deg,transparent,rgba(0,200,255,.7),transparent);margin:14px auto 22px;}
+.main-ttl{font-family:'Orbitron',sans-serif;font-weight:900;font-size:clamp(20px,5vw,38px);line-height:1.3;letter-spacing:2px;text-shadow:0 0 26px rgba(0,160,255,.55);margin-bottom:6px;}
+.main-ttl .ac{color:rgba(0,229,255,1);}
+.main-sub{color:rgba(160,210,255,.75);font-size:12px;letter-spacing:1.5px;margin-bottom:22px;}
+.tags{display:flex;flex-wrap:wrap;gap:7px;justify-content:center;margin-bottom:26px;}
+.tag{color:rgba(0,200,255,.65);font-size:10px;letter-spacing:1px;padding:4px 11px;border:1px solid rgba(0,180,255,.3);border-radius:20px;}
+.info-row{display:flex;gap:10px;justify-content:center;margin-bottom:34px;flex-wrap:wrap;}
+.ic{background:rgba(0,30,90,.4);border:1px solid rgba(0,160,255,.25);border-radius:12px;padding:13px 18px;text-align:center;backdrop-filter:blur(8px);min-width:80px;}
+.ic .e{font-size:21px;margin-bottom:4px;}
+.ic .l{color:rgba(200,230,255,.9);font-size:11px;font-weight:600;}
+.start-btn{background:linear-gradient(135deg,#0052CC,#003399);border:1px solid rgba(0,200,255,.6);color:#fff;
+  font-size:14px;font-weight:700;padding:14px 50px;border-radius:50px;cursor:pointer;letter-spacing:2px;
+  transition:all .3s;box-shadow:0 0 22px rgba(0,100,255,.4);font-family:'Noto Sans KR',sans-serif;}
+.start-btn:hover{transform:scale(1.05);box-shadow:0 0 42px rgba(0,200,255,.8);}
+.disc{color:rgba(100,150,200,.4);font-size:10px;margin-top:18px;line-height:1.9;max-width:340px;text-align:center;}
+
+#test{animation:fadeUp .4s ease;padding:26px 20px 40px;max-width:680px;margin:0 auto;width:100%;justify-content:flex-start;}
+.th{display:flex;justify-content:space-between;align-items:center;margin-bottom:18px;}
+.tbrand{display:flex;align-items:center;gap:7px;font-family:'Orbitron',sans-serif;font-size:10px;letter-spacing:2px;color:rgba(0,200,255,.8);}
+.tlive{width:5px;height:5px;border-radius:50%;background:rgba(0,229,255,1);animation:blink 1.2s infinite;}
+.tcount{font-family:'Orbitron',sans-serif;font-size:13px;color:rgba(150,200,255,.65);}
+.prog-box{background:rgba(0,25,80,.5);border:1px solid rgba(0,100,200,.3);border-radius:8px;padding:9px 13px;margin-bottom:18px;}
+.prog-lbl{display:flex;justify-content:space-between;margin-bottom:5px;}
+.prog-lbl span{font-size:9px;letter-spacing:2px;color:rgba(0,191,255,.55);font-family:'Orbitron',sans-serif;}
+.prog-track{height:3px;background:rgba(0,50,120,.55);border-radius:2px;overflow:hidden;}
+.prog-fill{height:100%;border-radius:2px;background:linear-gradient(90deg,#0055FF,rgba(0,229,255,1));box-shadow:0 0 7px rgba(0,210,255,.8);transition:width .4s ease;}
+.cat-b{display:inline-flex;align-items:center;gap:6px;color:rgba(0,220,255,.9);font-size:10px;letter-spacing:2px;padding:5px 13px;border:1px solid rgba(0,191,255,.4);border-radius:20px;margin-bottom:15px;}
+.cat-dot{width:4px;height:4px;border-radius:50%;background:rgba(0,229,255,1);animation:blink 1.5s infinite;}
+.qt{color:#fff;font-size:clamp(15px,3.2vw,21px);line-height:1.75;font-weight:700;margin-bottom:28px;text-shadow:0 0 18px rgba(0,100,255,.3);}
+.opts{display:flex;flex-direction:column;gap:10px;}
+.ob{background:rgba(0,28,90,.25);border:1px solid rgba(0,100,200,.3);border-radius:12px;padding:15px 18px;
+  cursor:pointer;text-align:left;transition:all .25s ease;backdrop-filter:blur(8px);
+  display:flex;align-items:center;gap:13px;width:100%;font-family:'Noto Sans KR',sans-serif;}
+.ob:hover{transform:translateX(7px);border-color:rgba(0,191,255,.8);background:rgba(0,75,180,.3);}
+.ob.sel{border-color:rgba(0,229,255,.95);background:rgba(0,95,210,.45);box-shadow:0 0 16px rgba(0,191,255,.4);}
+.ol{width:28px;height:28px;border-radius:50%;flex-shrink:0;background:rgba(0,45,110,.45);border:1px solid rgba(0,100,200,.4);
+  display:flex;align-items:center;justify-content:center;color:rgba(150,200,255,.65);
+  font-size:11px;font-weight:700;font-family:'Orbitron',sans-serif;transition:all .25s;}
+.ob.sel .ol{background:rgba(0,140,255,.4);border-color:rgba(0,229,255,.9);color:rgba(0,229,255,1);}
+.ot{color:rgba(200,230,255,.85);font-size:13px;line-height:1.6;transition:all .25s;}
+.ob.sel .ot{color:#fff;font-weight:600;}
+
+#result{animation:resultIn .8s ease;padding:36px 20px;}
+.ri{max-width:590px;width:100%;}
+.diag-done{text-align:center;margin-bottom:24px;}
+.diag-lbl{font-family:'Orbitron',sans-serif;font-size:9px;letter-spacing:4px;color:rgba(0,200,255,.7);margin-bottom:7px;}
+.diag-segs{display:flex;align-items:center;justify-content:center;gap:6px;}
+.ds{height:3px;border-radius:2px;}
+.re{font-size:56px;text-align:center;margin-bottom:12px;filter:drop-shadow(0 0 16px rgba(255,255,255,.3));}
+.reyebrow{text-align:center;color:rgba(0,200,255,.65);font-size:9px;letter-spacing:4px;font-family:'Orbitron',sans-serif;margin-bottom:6px;}
+.rtype{text-align:center;font-family:'Orbitron',sans-serif;font-weight:900;font-size:clamp(28px,7vw,48px);margin-bottom:5px;}
+.rsub{text-align:center;font-size:12px;letter-spacing:2px;margin-bottom:13px;}
+.rline{width:68px;height:3px;border-radius:2px;margin:0 auto 22px;}
+.g-row{display:flex;gap:9px;margin-bottom:13px;flex-wrap:wrap;}
+.gi{flex:1;min-width:110px;background:rgba(0,22,65,.45);border-radius:10px;padding:11px 13px;border:1px solid rgba(0,100,200,.22);}
+.gn{font-size:9px;letter-spacing:1px;color:rgba(160,210,255,.7);margin-bottom:5px;}
+.gtrack{height:3px;background:rgba(0,45,100,.5);border-radius:2px;overflow:hidden;margin-bottom:4px;}
+.gfill{height:100%;border-radius:2px;transition:width 1s ease;}
+.gval{font-size:9px;font-family:'Orbitron',sans-serif;text-align:right;}
+.rdesc{border-radius:15px;padding:20px;backdrop-filter:blur(14px);margin-bottom:11px;text-align:center;}
+.rdesc p{color:rgba(220,235,255,.9);font-size:13px;line-height:1.9;}
+.rg{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin-bottom:9px;}
+.rc{background:rgba(0,22,65,.4);border-radius:13px;padding:16px;backdrop-filter:blur(8px);}
+.rcl{font-size:9px;letter-spacing:2px;font-weight:700;margin-bottom:8px;}
+.rc p{color:rgba(200,230,255,.85);font-size:11px;line-height:1.7;}
+.tc{background:rgba(0,22,65,.4);border-radius:13px;padding:18px;backdrop-filter:blur(8px);margin-bottom:16px;}
+.tl2{font-size:9px;letter-spacing:2px;font-weight:700;margin-bottom:11px;}
+.tr2{margin-bottom:8px;}
+.tr2:last-child{margin-bottom:0;}
+.tk{color:rgba(0,200,255,.65);font-size:10px;font-weight:700;margin-right:4px;}
+.tt{color:rgba(200,230,255,.85);font-size:11px;line-height:1.7;}
+.rdisc{color:rgba(100,150,200,.4);font-size:10px;text-align:center;line-height:1.9;margin-bottom:16px;}
+.rbtn{width:100%;background:rgba(0,45,110,.35);border:1px solid rgba(0,140,255,.4);
+  color:rgba(150,200,255,.85);font-size:13px;font-weight:600;padding:12px;border-radius:10px;
+  cursor:pointer;transition:all .2s;letter-spacing:1px;font-family:'Noto Sans KR',sans-serif;}
+.rbtn:hover{background:rgba(0,80,170,.4);}
+@media(max-width:460px){.rg{grid-template-columns:1fr;}.g-row{flex-direction:column;}}
+</style>
+</head>
+<body>
+
+<div class="scanline"></div>
+<div class="road"></div>
+<div class="pts" id="pts"></div>
+
+<!-- ═══ INTRO ═══ -->
+<div class="screen active" id="intro">
+
+  <div class="car-wrap">
+    <div class="ring"></div><div class="ring ring2"></div>
+    <svg class="car-svg" viewBox="0 0 290 168" fill="none" xmlns="http://www.w3.org/2000/svg">
+      <path d="M38 116 L38 92 Q40 72 58 64 L88 52 Q108 30 145 27 Q176 27 196 52 L226 64 Q244 72 246 92 L246 116 Z"
+        fill="rgba(0,35,90,0.72)" stroke="rgba(0,191,255,0.85)" stroke-width="1.6"/>
+      <path d="M88 52 Q108 28 145 25 Q176 24 196 52" fill="none" stroke="rgba(0,229,255,0.95)" stroke-width="1.6"/>
+      <path d="M96 52 Q112 34 145 31 Q172 31 188 52 Z" fill="rgba(0,100,200,0.22)" stroke="rgba(0,191,255,0.38)" stroke-width=".8"/>
+      <circle cx="82" cy="120" r="22" fill="rgba(0,18,55,0.85)" stroke="rgba(0,191,255,0.75)" stroke-width="1.6"/>
+      <circle cx="82" cy="120" r="11" fill="rgba(0,38,100,0.65)" stroke="rgba(0,191,255,0.5)" stroke-width="1"/>
+      <circle cx="82" cy="120" r="3.5" fill="rgba(0,210,255,0.9)"/>
+      <circle cx="200" cy="120" r="22" fill="rgba(0,18,55,0.85)" stroke="rgba(0,191,255,0.75)" stroke-width="1.6"/>
+      <circle cx="200" cy="120" r="11" fill="rgba(0,38,100,0.65)" stroke="rgba(0,191,255,0.5)" stroke-width="1"/>
+      <circle cx="200" cy="120" r="3.5" fill="rgba(0,210,255,0.9)"/>
+      <ellipse cx="250" cy="90" rx="9" ry="5.5" fill="rgba(0,229,255,0.65)"/>
+      <ellipse cx="34" cy="90" rx="8" ry="5" fill="rgba(255,100,50,0.5)"/>
+      <line x1="145" y1="62" x2="145" y2="113" stroke="rgba(0,191,255,0.28)" stroke-width="1"/>
+      <rect x="133" y="104" width="22" height="9" rx="2.5" fill="rgba(0,191,255,0.12)" stroke="rgba(0,191,255,0.45)" stroke-width="1"/>
+      <line x1="138" y1="104" x2="138" y2="113" stroke="rgba(0,191,255,0.3)" stroke-width=".7"/>
+      <line x1="143" y1="104" x2="143" y2="113" stroke="rgba(0,191,255,0.3)" stroke-width=".7"/>
+      <line x1="148" y1="104" x2="148" y2="113" stroke="rgba(0,191,255,0.3)" stroke-width=".7"/>
+      <circle cx="82" cy="120" r="24" fill="none" stroke="rgba(0,229,255,0.22)" stroke-width="1" stroke-dasharray="4 3"/>
+      <circle cx="200" cy="120" r="24" fill="none" stroke="rgba(0,229,255,0.22)" stroke-width="1" stroke-dasharray="4 3"/>
+      <line x1="82" y1="120" x2="18" y2="80" stroke="rgba(0,191,255,0.2)" stroke-width=".8" stroke-dasharray="3 4"/>
+      <line x1="200" y1="120" x2="264" y2="78" stroke="rgba(0,191,255,0.2)" stroke-width=".8" stroke-dasharray="3 4"/>
+    </svg>
+    <div class="beam"></div>
+    <div class="brk tl"></div><div class="brk tr"></div><div class="brk bl"></div><div class="brk br"></div>
+    <div class="ddot d1"></div><div class="ddot d2"></div><div class="ddot d3"></div>
+    <div class="scan-st">SCANNING...</div>
+  </div>
+
+  <div class="logo-row">
+    <span class="logo-kor">지아이티</span>
+  </div>
+  <div class="brand-sub">자동차 진단 솔루션 | CULTURE FIT DIAGNOSIS</div>
+  <div class="div-line"></div>
+
+  <h1 class="main-ttl">Culture Fit<br><span class="ac">진단 시스템</span></h1>
+  <p class="main-sub">당신의 직무 DNA를 스캔합니다</p>
+
+  <div class="tags">
+    <span class="tag">열정과 도전</span><span class="tag">창의와 혁신</span>
+    <span class="tag">소통과 협력</span><span class="tag">학습과 성장</span>
+  </div>
+  <div class="info-row">
+    <div class="ic"><div class="e">📋</div><div class="l">20문항</div></div>
+    <div class="ic"><div class="e">⏱</div><div class="l">5~7분</div></div>
+    <div class="ic"><div class="e">🎯</div><div class="l">8가지 유형</div></div>
+  </div>
+
+  <button class="start-btn" onclick="startTest()">진단 시작하기 →</button>
+  <p class="disc">※ 본 테스트는 참고용으로만 활용하시기 바랍니다.<br>실제 채용 결과와는 무관합니다.</p>
+</div>
+
+<!-- ═══ TEST ═══ -->
+<div class="screen" id="test">
+  <div class="th">
+    <div class="tbrand"><div class="tlive"></div>GIT CULTURE SCAN</div>
+    <div class="tcount" id="tcnt">01 / 20</div>
+  </div>
+  <div class="prog-box">
+    <div class="prog-lbl"><span>진단 진행률</span><span id="pct">0%</span></div>
+    <div class="prog-track"><div class="prog-fill" id="pbar" style="width:0%"></div></div>
+  </div>
+  <div class="cat-b"><div class="cat-dot"></div><span id="catb">열정과 도전</span></div>
+  <div class="qt" id="qt"></div>
+  <div class="opts" id="opts"></div>
+</div>
+
+<!-- ═══ RESULT ═══ -->
+<div class="screen" id="result">
+  <div class="ri">
+    <div class="diag-done">
+      <div class="diag-lbl">DIAGNOSIS COMPLETE</div>
+      <div class="diag-segs">
+        <div class="ds" style="width:44px;background:rgba(0,191,255,.8)"></div>
+        <div class="ds" style="width:36px;background:rgba(0,191,255,.5)"></div>
+        <div class="ds" style="width:26px;background:rgba(0,191,255,.3)"></div>
+        <div class="ds" style="width:16px;background:rgba(0,191,255,.15)"></div>
+      </div>
+    </div>
+    <div class="re" id="re"></div>
+    <div class="reyebrow">YOUR GIT TYPE</div>
+    <div class="rtype" id="rtype"></div>
+    <div class="rsub" id="rsub"></div>
+    <div class="rline" id="rline"></div>
+    <div class="g-row" id="grow"></div>
+    <div class="rdesc" id="rdesc"><p id="rdp"></p></div>
+    <div class="rg">
+      <div class="rc" style="border:1px solid rgba(0,200,100,.3)"><div class="rcl" style="color:#00E676">✦ 강점</div><p id="rstr"></p></div>
+      <div class="rc" style="border:1px solid rgba(255,180,0,.3)"><div class="rcl" style="color:#FFD600">✦ 보완점</div><p id="rimp"></p></div>
+    </div>
+    <div class="tc" id="tc">
+      <div class="tl2" id="tl2">✦ 자소서 · 면접 팁</div>
+      <div class="tr2"><span class="tk">자소서 │</span><span class="tt" id="tres"></span></div>
+      <div class="tr2"><span class="tk">면접 │</span><span class="tt" id="tint"></span></div>
+    </div>
+    <p class="rdisc">※ 본 결과는 참고용으로만 활용하시기 바랍니다. 실제 채용 결과와는 무관합니다.</p>
+    <button class="rbtn" onclick="restartTest()">↺ 다시 진단하기</button>
+  </div>
+</div>
+
+<script>
+const Q=[
+  {c:"열정과 도전",t:"새로운 프로젝트를 맡았을 때 나는...",o:[
+    {t:"즉시 뛰어들어 시행착오를 통해 배운다",p:"도전형"},{t:"팀원들과 충분히 논의한 후 방향을 잡는다",p:"소통형"},
+    {t:"새로운 방법을 먼저 리서치하고 실험해본다",p:"혁신형"},{t:"기존 성공 사례를 분석해 체계적으로 접근한다",p:"학습형"}]},
+  {c:"소통과 협력",t:"팀 내 의견 충돌이 생겼을 때 나는...",o:[
+    {t:"내 주장의 근거를 데이터로 설득한다",p:"도전형"},{t:"모든 의견을 듣고 합의점을 찾는다",p:"소통형"},
+    {t:"제3의 창의적 대안을 제시한다",p:"혁신형"},{t:"과거 유사 사례를 참고해 판단한다",p:"학습형"}]},
+  {c:"창의와 혁신",t:"업무 방식이 비효율적이라고 느낄 때 나는...",o:[
+    {t:"바로 개선을 제안하고 실행에 옮긴다",p:"열정형"},{t:"팀 전체가 공감할 수 있을 때 움직인다",p:"협력형"},
+    {t:"완전히 새로운 방식을 구상해본다",p:"혁신형"},{t:"문제를 분석하고 체계적인 개선안을 만든다",p:"성장형"}]},
+  {c:"학습과 성장",t:"스트레스가 쌓였을 때 나는...",o:[
+    {t:"더 집중해서 빠르게 해결하려 한다",p:"열정형"},{t:"동료와 대화하며 환기한다",p:"소통형"},
+    {t:"잠시 멈추고 다른 관점에서 생각한다",p:"혁신형"},{t:"스트레스 원인을 파악하고 구조적으로 해소한다",p:"학습형"}]},
+  {c:"열정과 도전",t:"선호하는 업무 방식은?",o:[
+    {t:"여러 가지 일을 동시에 빠르게 처리한다",p:"도전형"},{t:"한 가지 일에 깊이 집중해 완성도를 높인다",p:"학습형"},
+    {t:"팀과 함께 역할을 나눠 유기적으로 처리한다",p:"협력형"},{t:"새로운 방법을 시도하며 효율을 높인다",p:"혁신형"}]},
+  {c:"소통과 협력",t:"이상적인 상사는?",o:[
+    {t:"명확한 목표를 주고 자율적으로 맡기는 분",p:"도전형"},{t:"세세하게 피드백을 주고 함께 성장하는 분",p:"성장형"},
+    {t:"팀 분위기를 중시하고 소통을 이끄는 분",p:"소통형"},{t:"새로운 시도를 지지하고 실패를 용납하는 분",p:"혁신형"}]},
+  {c:"창의와 혁신",t:"아이디어 회의에서 나는 주로...",o:[
+    {t:"가장 먼저 아이디어를 꺼내 분위기를 만든다",p:"열정형"},{t:"남의 아이디어를 듣고 발전시킨다",p:"협력형"},
+    {t:"기존과 완전히 다른 발상을 제안한다",p:"혁신형"},{t:"실현 가능성을 검토하며 아이디어를 다듬는다",p:"학습형"}]},
+  {c:"학습과 성장",t:"업무 실수를 했을 때 나는...",o:[
+    {t:"빠르게 수습하고 다음으로 나아간다",p:"도전형"},{t:"팀원에게 솔직하게 알리고 함께 해결한다",p:"소통형"},
+    {t:"왜 실수가 났는지 근본 원인을 파악한다",p:"성장형"},{t:"재발 방지를 위한 체크리스트를 만든다",p:"학습형"}]},
+  {c:"소통과 협력",t:"이상적인 동료는?",o:[
+    {t:"솔직하고 직접적으로 의견을 나누는 사람",p:"도전형"},{t:"서로 배려하고 협력을 아끼지 않는 사람",p:"협력형"},
+    {t:"새로운 아이디어로 자극을 주는 사람",p:"혁신형"},{t:"꼼꼼하고 책임감 있게 맡은 일을 하는 사람",p:"학습형"}]},
+  {c:"열정과 도전",t:"목표 달성이 어려울 것 같을 때 나는...",o:[
+    {t:"포기하지 않고 방법을 바꿔가며 계속 시도한다",p:"열정형"},{t:"팀과 공유하고 함께 돌파구를 찾는다",p:"협력형"},
+    {t:"목표 자체를 재정의하고 새 전략을 짠다",p:"혁신형"},{t:"현실적인 계획으로 수정해 단계적으로 접근한다",p:"성장형"}]},
+  {c:"창의와 혁신",t:"새로운 기술이나 트렌드가 생겼을 때 나는...",o:[
+    {t:"바로 써보고 업무에 적용 가능한지 실험한다",p:"도전형"},{t:"팀과 공유해서 함께 배운다",p:"협력형"},
+    {t:"이 기술이 만들어낼 미래를 상상해본다",p:"혁신형"},{t:"깊이 공부해서 전문성을 쌓는다",p:"학습형"}]},
+  {c:"학습과 성장",t:"성과 평가에서 가장 중요하게 여기는 것은?",o:[
+    {t:"도전적인 목표를 향해 얼마나 달려갔는가",p:"열정형"},{t:"팀 전체의 성과에 얼마나 기여했는가",p:"협력형"},
+    {t:"얼마나 새로운 가치를 만들어냈는가",p:"혁신형"},{t:"내가 얼마나 성장했는가",p:"성장형"}]},
+  {c:"소통과 협력",t:"회의에서 결론이 나지 않을 때 나는...",o:[
+    {t:"내가 먼저 결단하고 방향을 제시한다",p:"도전형"},{t:"모두가 납득할 때까지 대화를 이어간다",p:"소통형"},
+    {t:"완전히 다른 프레임을 제안해 논의를 전환한다",p:"혁신형"},{t:"데이터와 근거를 정리해 판단 기준을 만든다",p:"학습형"}]},
+  {c:"열정과 도전",t:"가장 보람을 느끼는 순간은?",o:[
+    {t:"불가능해 보였던 목표를 해냈을 때",p:"열정형"},{t:"팀원이 내 덕분에 성장했다고 말할 때",p:"협력형"},
+    {t:"아무도 생각 못한 방식으로 문제를 풀었을 때",p:"혁신형"},{t:"내 전문성이 팀에 실질적으로 도움됐을 때",p:"학습형"}]},
+  {c:"학습과 성장",t:"모르는 것이 생겼을 때 나는...",o:[
+    {t:"일단 해보면서 부딪혀 배운다",p:"도전형"},{t:"잘 아는 동료에게 바로 물어본다",p:"소통형"},
+    {t:"여러 자료를 비교하며 새로운 시각을 찾는다",p:"혁신형"},{t:"체계적으로 공부해서 완전히 이해한다",p:"성장형"}]},
+  {c:"창의와 혁신",t:"팀 프로젝트에서 내 역할은 주로...",o:[
+    {t:"분위기를 주도하고 추진력을 발휘하는 역할",p:"열정형"},{t:"팀원 간 조율하고 협력을 이끄는 역할",p:"협력형"},
+    {t:"새로운 방향을 제시하는 아이디어 메이커",p:"혁신형"},{t:"정확하게 실행하고 완성도를 높이는 역할",p:"학습형"}]},
+  {c:"소통과 협력",t:"업무 피드백을 받을 때 나는...",o:[
+    {t:"즉시 수정해서 더 나은 결과를 만든다",p:"도전형"},{t:"피드백을 준 사람과 깊이 대화해 이해한다",p:"소통형"},
+    {t:"피드백을 새로운 가능성으로 해석한다",p:"혁신형"},{t:"피드백을 기록하고 다음에 반영한다",p:"성장형"}]},
+  {c:"열정과 도전",t:"어려운 과제를 앞두고 드는 첫 감정은?",o:[
+    {t:"두근거림 — 도전 자체가 흥미롭다",p:"열정형"},{t:"안도감 — 팀과 함께라면 할 수 있다",p:"협력형"},
+    {t:"설렘 — 새로운 방법을 찾을 기회다",p:"혁신형"},{t:"집중 — 차분히 분석하면 길이 보인다",p:"학습형"}]},
+  {c:"학습과 성장",t:"커리어에서 가장 중요하게 여기는 가치는?",o:[
+    {t:"끊임없이 도전하며 한계를 넘는 것",p:"열정형"},{t:"사람들과 신뢰를 쌓으며 함께 성장하는 것",p:"소통형"},
+    {t:"세상에 없던 가치를 창조하는 것",p:"혁신형"},{t:"깊은 전문성으로 인정받는 것",p:"성장형"}]},
+  {c:"창의와 혁신",t:"지아이티에서 내가 가장 기여하고 싶은 부분은?",o:[
+    {t:"모빌리티의 새로운 경계에 도전하는 것",p:"열정형"},{t:"팀이 더 잘 협력할 수 있는 환경을 만드는 것",p:"협력형"},
+    {t:"기술 혁신으로 미래 모빌리티를 앞당기는 것",p:"혁신형"},{t:"전문 지식으로 조직 역량을 높이는 것",p:"학습형"}]},
+];
+const TI={
+  열정형:{e:"🔥",c:"#FF6B35",g:"linear-gradient(135deg,#FF6B35,#FF8C42)",n:"열정형",s:"Passionate Challenger",
+    d:"어떤 도전도 두렵지 않은 불꽃 같은 에너지의 소유자입니다. 지아이티의 혁신을 이끄는 원동력이 될 것입니다.",
+    st:"강한 추진력과 실행력으로 팀에 에너지를 불어넣습니다.",
+    im:"속도만큼 정확성도 중요합니다. 실행 전 리스크를 점검하는 습관을 기르면 더욱 강력한 성과를 낼 수 있습니다.",
+    re:"도전적 목표를 향한 구체적 경험과 그 과정에서 배운 점을 중심으로 작성하세요.",
+    in:"포기하지 않고 극복한 경험, 자발적으로 시작한 프로젝트를 준비하세요."},
+  도전형:{e:"⚡",c:"#2D6BE4",g:"linear-gradient(135deg,#2D6BE4,#1A4FC4)",n:"도전형",s:"Bold Initiator",
+    d:"결단력과 실행력으로 팀을 이끄는 선봉장입니다. 지아이티에서 새로운 길을 개척하는 역할을 맡게 될 것입니다.",
+    st:"빠른 판단과 실행으로 팀의 방향성을 만들어냅니다.",
+    im:"때로는 동료의 의견에 귀를 기울이면 더 나은 결과가 나옵니다. 협력 근육을 함께 키워보세요.",
+    re:"스스로 문제를 발견하고 해결책을 제안한 경험을 구체적으로 작성하세요.",
+    in:"데이터 기반 설득 경험, 주도적으로 이끈 프로젝트 사례를 준비하세요."},
+  소통형:{e:"🤝",c:"#00B894",g:"linear-gradient(135deg,#00B894,#009f82)",n:"소통형",s:"Connector & Communicator",
+    d:"사람과 사람을 잇는 연결의 달인입니다. 지아이티의 협업 문화를 더욱 풍성하게 만들 핵심 인재입니다.",
+    st:"원활한 소통으로 팀의 시너지를 극대화하고 갈등을 해소합니다.",
+    im:"때로는 빠른 결단이 필요합니다. 합의와 실행 속도 사이의 균형을 연습해보세요.",
+    re:"팀 내 갈등 조율, 크로스팀 협업으로 이뤄낸 성과를 중심으로 작성하세요.",
+    in:"어려운 이해관계자를 설득한 경험, 팀 분위기를 긍정적으로 바꾼 사례를 준비하세요."},
+  협력형:{e:"🌐",c:"#6C5CE7",g:"linear-gradient(135deg,#6C5CE7,#5A4BD1)",n:"협력형",s:"Team Synergist",
+    d:"혼자보다 함께일 때 더 빛나는 팀 플레이어입니다. 지아이티의 집단 지성을 이끄는 구심점이 됩니다.",
+    st:"팀 전체의 강점을 엮어 최대의 시너지를 만들어냅니다.",
+    im:"협력을 이끌되 자신의 고유한 관점과 전문성을 더욱 적극적으로 표현해보세요.",
+    re:"팀 기여 경험과 함께, 본인만의 역할을 명확히 구분해 작성하세요.",
+    in:"갈등 상황에서의 중재 경험, 팀 성과를 위해 개인을 양보한 경험을 준비하세요."},
+  혁신형:{e:"💡",c:"#FDCB6E",g:"linear-gradient(135deg,#FDCB6E,#f0a500)",n:"혁신형",s:"Creative Disruptor",
+    d:"남들이 보지 못한 가능성을 발견하는 미래 지향적 사고의 소유자입니다. 지아이티의 기술 혁신을 앞당길 인재입니다.",
+    st:"독창적 아이디어로 팀의 시야를 넓히고 새로운 가능성을 열어줍니다.",
+    im:"아이디어를 실행 가능한 계획으로 연결하는 과정을 강화하면 혁신이 현실이 됩니다.",
+    re:"기존 방식을 개선하거나 새로운 프로세스를 제안한 경험을 구체적으로 작성하세요.",
+    in:"0→1을 만들어낸 경험, 실패에서 인사이트를 얻은 사례를 준비하세요."},
+  학습형:{e:"📚",c:"#00CEC9",g:"linear-gradient(135deg,#00CEC9,#00a8a5)",n:"학습형",s:"Knowledge Builder",
+    d:"깊이 있는 전문성으로 팀의 든든한 기반이 되는 인재입니다. 지아이티의 기술 역량을 한 단계 높일 핵심 동력입니다.",
+    st:"체계적 학습과 전문 지식으로 팀이 더 나은 판단을 할 수 있도록 돕습니다.",
+    im:"가진 지식을 더 적극적으로 팀과 나누면 영향력이 배가됩니다.",
+    re:"전문성을 키운 구체적 경험, 학습이 실무에 기여한 사례를 중심으로 작성하세요.",
+    in:"최근 깊이 공부한 주제와 그것이 업무에 미친 영향, 지속 학습 습관을 준비하세요."},
+  성장형:{e:"🌱",c:"#55EFC4",g:"linear-gradient(135deg,#55EFC4,#00B894)",n:"성장형",s:"Continuous Grower",
+    d:"끝없이 발전하는 성장 마인드셋의 소유자입니다. 지아이티와 함께 더 큰 가능성으로 나아갈 인재입니다.",
+    st:"자기 성찰과 지속적인 개선으로 팀 전체의 성장을 견인합니다.",
+    im:"성장 과정뿐 아니라 지금 이 순간의 역량도 충분히 가치 있습니다. 현재의 자신을 더 믿어보세요.",
+    re:"성장 과정에서의 변화와 그 결과를 before/after로 명확히 보여주세요.",
+    in:"피드백을 수용해 실제로 바뀐 경험, 스스로 약점을 인식하고 극복한 사례를 준비하세요."},
+};
+const GC={열정형:'#FF6B35',도전형:'#2D6BE4',소통형:'#00B894',협력형:'#6C5CE7',혁신형:'#FDCB6E',학습형:'#00CEC9',성장형:'#55EFC4'};
+(()=>{const c=document.getElementById('pts');for(let i=0;i<16;i++){const p=document.createElement('div');p.className='pt';p.style.cssText=`left:${Math.random()*100}%;top:${Math.random()*100}%;width:${Math.random()*3+1}px;height:${Math.random()*3+1}px;--d:${Math.random()*8+4}s;--dl:${Math.random()*4}s;`;c.appendChild(p);}})();
+let cur=0,ans={};
+function show(id){document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));document.getElementById(id).classList.add('active');window.scrollTo(0,0);}
+function startTest(){cur=0;ans={};renderQ();show('test');}
+function renderQ(){
+  const q=Q[cur],T=Q.length,p=Math.round(cur/T*100);
+  document.getElementById('tcnt').textContent=String(cur+1).padStart(2,'0')+' / '+String(T).padStart(2,'0');
+  document.getElementById('pbar').style.width=p+'%';
+  document.getElementById('pct').textContent=p+'%';
+  document.getElementById('catb').textContent=q.c;
+  document.getElementById('qt').textContent='Q. '+q.t;
+  const oc=document.getElementById('opts');oc.innerHTML='';
+  q.o.forEach((o,i)=>{
+    const b=document.createElement('button');b.className='ob';
+    b.innerHTML=`<div class="ol">${String.fromCharCode(65+i)}</div><span class="ot">${o.t}</span>`;
+    b.onclick=()=>{document.querySelectorAll('.ob').forEach(x=>x.classList.remove('sel'));b.classList.add('sel');setTimeout(()=>{ans[cur]=o.p;cur<Q.length-1?(cur++,renderQ()):showResult();},420);};
+    oc.appendChild(b);
+  });
+}
+function showResult(){
+  const counts={};Object.values(ans).forEach(t=>{counts[t]=(counts[t]||0)+1;});
+  const top=Object.entries(counts).sort((a,b)=>b[1]-a[1])[0][0];
+  const I=TI[top];
+  document.getElementById('re').textContent=I.e;
+  const rt=document.getElementById('rtype');rt.textContent=I.n;rt.style.textShadow=`0 0 34px ${I.c}88`;
+  const rs=document.getElementById('rsub');rs.textContent=I.s;rs.style.color=I.c;
+  document.getElementById('rline').style.background=I.g;
+  const rd=document.getElementById('rdesc');rd.style.background='rgba(0,22,65,.5)';rd.style.border=`1px solid ${I.c}40`;rd.style.boxShadow=`0 0 32px ${I.c}16`;
+  document.getElementById('rdp').textContent=I.d;
+  document.getElementById('rstr').textContent=I.st;
+  document.getElementById('rimp').textContent=I.im;
+  document.getElementById('tc').style.border=`1px solid ${I.c}30`;
+  document.getElementById('tl2').style.color=I.c;
+  document.getElementById('tres').textContent=I.re;
+  document.getElementById('tint').textContent=I.in;
+  const gr=document.getElementById('grow');gr.innerHTML='';
+  const total=Object.values(counts).reduce((a,b)=>a+b,0);
+  Object.entries(counts).sort((a,b)=>b[1]-a[1]).slice(0,4).forEach(([t,v])=>{
+    const pct=Math.round(v/total*100),col=GC[t]||'#00BFFF';
+    const gi=document.createElement('div');gi.className='gi';
+    gi.innerHTML=`<div class="gn">${t}</div><div class="gtrack"><div class="gfill" style="width:${pct}%;background:${col};box-shadow:0 0 6px ${col}70;"></div></div><div class="gval" style="color:${col}">${pct}%</div>`;
+    gr.appendChild(gi);
+  });
+  show('result');
+}
+function restartTest(){show('intro');}
+</script>
+</body>
+</html>
